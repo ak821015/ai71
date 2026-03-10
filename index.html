@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>AK Pro سيستم - نظام إدارة مركز الصيانة الذكي</title>
+    
+    <!-- Fonts and Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* ============================================ */
+        /* ROOT VARIABLES & THEME */
+        /* ============================================ */
+        
+        :root {
+            --primary: #2563eb;
+            --primary-light: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --secondary: #7c3aed;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            
+            --background: #f8fafc;
+            --surface: #ffffff;
+            --surface-hover: #f1f5f9;
+            
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            
+            --border-light: #e2e8f0;
+            --border-color: #cbd5e1;
+            
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+            
+            --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+            
+            --radius-sm: 0.375rem;
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+            --radius-full: 9999px;
+        }
+        
+        [data-theme="dark"] {
+            --background: #0f172a;
+            --surface: #1e293b;
+            --surface-hover: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-light: #334155;
+            --border-color: #475569;
+        }
+        
+        /* ============================================ */
+        /* GLOBAL STYLES */
+        /* ============================================ */
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            transition: background-color var(--transition-base);
+        }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--surface-hover); border-radius: var(--radius-full); }
+        ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: var(--radius-full); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+        
+        /* ============================================ */
+        /* LAYOUT COMPONENTS */
+        /* ============================================ */
+        
+        .app-container { display: flex; min-height: 100vh; position: relative; }
+        
+        .sidebar {
+            width: 280px; background: var(--surface); border-left: 1px solid var(--border-light);
+            padding: 1.5rem; position: fixed; right: 0; top: 0; bottom: 0;
+            overflow-y: auto; transition: transform var(--transition-base); z-index: 50;
+            box-shadow: var(--shadow-lg);
+        }
+        .sidebar.collapsed { transform: translateX(280px); }
+        .sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-light); }
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+        .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.25rem; }
+        .logo-text h2 { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
+        .logo-text p { font-size: 0.75rem; color: var(--text-muted); }
+        
+        .nav-menu { list-style: none; }
+        .nav-item { margin-bottom: 0.5rem; }
+        .nav-link {
+            display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem;
+            color: var(--text-secondary); text-decoration: none; border-radius: var(--radius-md);
+            transition: all var(--transition-fast); font-weight: 500;
+        }
+        .nav-link i { width: 20px; font-size: 1.1rem; }
+        .nav-link:hover { background: var(--surface-hover); color: var(--primary); }
+        .nav-link.active { background: var(--primary); color: white; }
+        .nav-link.active i { color: white; }
+        
+        .main-content { flex: 1; margin-right: 280px; padding: 1.5rem; transition: margin-right var(--transition-base); }
+        .main-content.expanded { margin-right: 0; }
+        
+        .top-bar {
+            background: var(--surface); border-radius: var(--radius-lg); padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border-light);
+        }
+        .menu-toggle { display: none; background: none; border: none; color: var(--text-primary); font-size: 1.5rem; cursor: pointer; }
+        .page-title { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); }
+        .top-bar-actions { display: flex; align-items: center; gap: 1rem; }
+        .theme-toggle { background: var(--surface-hover); border: none; color: var(--text-primary); width: 40px; height: 40px; border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all var(--transition-fast); }
+        .theme-toggle:hover { background: var(--border-light); }
+        
+        .user-menu {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem;
+            background: var(--surface-hover); border-radius: var(--radius-full); cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+        .user-menu:hover { background: var(--border-light); }
+        .user-avatar { width: 32px; height: 32px; background: var(--primary); border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; }
+        .user-info { display: none; }
+        @media (min-width: 768px) {
+            .user-info { display: block; }
+            .user-name { font-size: 0.875rem; font-weight: 600; color: var(--text-primary); }
+            .user-role { font-size: 0.75rem; color: var(--text-muted); }
+        }
+        
+        /* ============================================ */
+        /* CARDS AND CONTAINERS */
+        /* ============================================ */
+        
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+        .stat-card { background: var(--surface); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); border: 1px solid var(--border-light); transition: all var(--transition-base); position: relative; overflow: hidden; }
+        .stat-card::before { content: ''; position: absolute; top: 0; right: 0; width: 4px; height: 100%; background: var(--primary); opacity: 0; transition: opacity var(--transition-base); }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .stat-card:hover::before { opacity: 1; }
+        .stat-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+        .stat-title { color: var(--text-muted); font-size: 0.875rem; font-weight: 500; }
+        .stat-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary-light), var(--primary)); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.25rem; }
+        .stat-value { font-size: 2rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem; }
+        
+        .section-card { background: var(--surface); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); border: 1px solid var(--border-light); margin-bottom: 1.5rem; }
+        .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+        .section-title { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
+        .section-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        
+        /* ============================================ */
+        /* BUTTONS AND FORMS */
+        /* ============================================ */
+        
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.625rem 1.25rem; border-radius: var(--radius-md); font-weight: 500; font-size: 0.875rem; line-height: 1.5; border: none; cursor: pointer; transition: all var(--transition-fast); font-family: 'Cairo', sans-serif; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        .btn-secondary { background: var(--surface-hover); color: var(--text-primary); border: 1px solid var(--border-light); }
+        .btn-secondary:hover { background: var(--border-light); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-icon { padding: 0.625rem; border-radius: var(--radius-md); }
+        .btn-sm { padding: 0.375rem 0.75rem; font-size: 0.75rem; }
+        
+        .form-group { margin-bottom: 1.5rem; }
+        .form-label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-secondary); font-size: 0.875rem; }
+        .form-control { width: 100%; padding: 0.75rem 1rem; border: 2px solid var(--border-light); border-radius: var(--radius-md); background: var(--surface); color: var(--text-primary); font-family: 'Cairo', sans-serif; font-size: 0.875rem; transition: all var(--transition-fast); }
+        .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        .form-control[type="date"] { padding: 0.6875rem 1rem; }
+        
+        .search-box { position: relative; margin-bottom: 1rem; }
+        .search-box i { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .search-box input { padding-right: 2.5rem; width: 100%; }
+        
+        /* ============================================ */
+        /* TABLES */
+        /* ============================================ */
+        .table-responsive { overflow-x: auto; border-radius: var(--radius-lg); }
+        .table { width: 100%; border-collapse: collapse; background: var(--surface); }
+        .table th { text-align: right; padding: 1rem; background: var(--surface-hover); color: var(--text-secondary); font-weight: 600; font-size: 0.875rem; border-bottom: 2px solid var(--border-light); }
+        .table td { padding: 1rem; border-bottom: 1px solid var(--border-light); color: var(--text-primary); font-size: 0.875rem; }
+        .table tbody tr { transition: background var(--transition-fast); }
+        .table tbody tr:hover { background: var(--surface-hover); }
+        
+        .badge { display: inline-flex; align-items: center; padding: 0.25rem 0.75rem; border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 500; line-height: 1.5; }
+        .badge-success { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .badge-warning { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        .badge-info { background: rgba(59, 130, 246, 0.1); color: var(--info); }
+        .badge-primary { background: rgba(37, 99, 235, 0.1); color: var(--primary); }
+        .badge-secondary { background: rgba(100, 116, 139, 0.1); color: var(--text-secondary); }
+        
+        /* ============================================ */
+        /* MODALS */
+        /* ============================================ */
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--surface); border-radius: var(--radius-xl); width: 90%; max-width: 600px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-xl); animation: modalSlideIn 0.3s ease; }
+        @keyframes modalSlideIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-header { padding: 1.5rem; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--surface); z-index: 10; }
+        .modal-title { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
+        .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; padding: 0.5rem; border-radius: var(--radius-full); transition: all var(--transition-fast); }
+        .modal-close:hover { background: var(--surface-hover); color: var(--danger); }
+        .modal-body { padding: 1.5rem; }
+        .modal-footer { padding: 1.5rem; border-top: 1px solid var(--border-light); display: flex; justify-content: flex-end; gap: 0.75rem; position: sticky; bottom: 0; background: var(--surface); }
+        
+        /* ============================================ */
+        /* TIMELINE */
+        /* ============================================ */
+        .timeline { position: relative; padding-right: 2rem; }
+        .timeline::before { content: ''; position: absolute; right: 7px; top: 0; bottom: 0; width: 2px; background: var(--border-light); }
+        .timeline-item { position: relative; padding-bottom: 1.5rem; }
+        .timeline-dot { position: absolute; right: -1.5rem; width: 16px; height: 16px; border-radius: var(--radius-full); background: var(--surface); border: 3px solid var(--primary); z-index: 1; }
+        .timeline-content { background: var(--surface-hover); padding: 1rem; border-radius: var(--radius-lg); }
+        .timeline-time { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+        .timeline-title { font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem; }
+        
+        /* ============================================ */
+        /* CHATBOT / AI ASSISTANT */
+        /* ============================================ */
+        .chatbot-toggle { position: fixed; bottom: 2rem; left: 2rem; width: 60px; height: 60px; border-radius: var(--radius-full); background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border: none; cursor: pointer; box-shadow: var(--shadow-lg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; z-index: 100; transition: all var(--transition-base); }
+        .chatbot-toggle:hover { transform: scale(1.1); }
+        .chatbot-container { position: fixed; bottom: 5rem; left: 2rem; width: 350px; height: 500px; background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); display: none; flex-direction: column; overflow: hidden; z-index: 99; border: 1px solid var(--border-light); }
+        .chatbot-container.active { display: flex; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .chatbot-header { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+        .chatbot-title { font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+        .chatbot-close { background: none; border: none; color: white; font-size: 1.25rem; cursor: pointer; opacity: 0.8; transition: opacity var(--transition-fast); }
+        .chatbot-close:hover { opacity: 1; }
+        .chatbot-messages { flex: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; }
+        .message { max-width: 80%; padding: 0.75rem 1rem; border-radius: var(--radius-lg); position: relative; animation: messageIn 0.3s ease; }
+        @keyframes messageIn { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .message.user { background: var(--primary); color: white; align-self: flex-end; border-bottom-left-radius: var(--radius-sm); }
+        .message.bot { background: var(--surface-hover); color: var(--text-primary); align-self: flex-start; border-bottom-right-radius: var(--radius-sm); }
+        .message-time { font-size: 0.625rem; margin-top: 0.25rem; opacity: 0.7; }
+        .chatbot-input { padding: 1rem; border-top: 1px solid var(--border-light); display: flex; gap: 0.5rem; }
+        .chatbot-input input { flex: 1; padding: 0.75rem 1rem; border: 2px solid var(--border-light); border-radius: var(--radius-full); background: var(--surface); color: var(--text-primary); font-family: 'Cairo', sans-serif; }
+        .chatbot-input input:focus { outline: none; border-color: var(--primary); }
+        .chatbot-input button { width: 44px; height: 44px; border-radius: var(--radius-full); background: var(--primary); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all var(--transition-fast); }
+        .chatbot-input button:hover { background: var(--primary-dark); transform: scale(1.05); }
+        .typing-indicator { display: flex; gap: 0.25rem; padding: 0.5rem; }
+        .typing-indicator span { width: 8px; height: 8px; background: var(--text-muted); border-radius: 50%; animation: typing 1s infinite ease-in-out; }
+        .typing-indicator span:nth-child(1) { animation-delay: 0.1s; } .typing-indicator span:nth-child(2) { animation-delay: 0.2s; } .typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes typing { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-10px); } }
+        
+        /* ============================================ */
+        /* FILTERS AND SEARCH */
+        /* ============================================ */
+        .filters-bar { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; align-items: center; }
+        .filter-group { display: flex; align-items: center; gap: 0.5rem; background: var(--surface-hover); padding: 0.25rem; border-radius: var(--radius-md); }
+        .filter-btn { background: none; border: none; padding: 0.5rem 1rem; border-radius: var(--radius-md); cursor: pointer; color: var(--text-secondary); transition: all var(--transition-fast); }
+        .filter-btn.active { background: var(--primary); color: white; }
+        .filter-btn:hover:not(.active) { background: var(--border-light); }
+        
+        /* ============================================ */
+        /* DEVICES GRID */
+        /* ============================================ */
+        .devices-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.2rem;
+            margin-top: 1.5rem;
+        }
+        .device-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 1.2rem;
+            box-shadow: var(--shadow-sm);
+            transition: all var(--transition-fast);
+            cursor: pointer;
+            position: relative;
+        }
+        .device-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary);
+            box-shadow: var(--shadow-lg);
+        }
+        .device-card h4 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-primary); }
+        .device-card p { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.3rem; }
+        .device-card .badge { position: absolute; top: 1rem; left: 1rem; }
+        
+        /* ============================================ */
+        /* TECHNICIANS GRID */
+        /* ============================================ */
+        .technicians-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.2rem;
+            margin-top: 1rem;
+        }
+        .technician-card {
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 1.2rem;
+            box-shadow: var(--shadow-sm);
+            transition: all var(--transition-fast);
+            cursor: pointer;
+        }
+        .technician-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        .technician-card h3 { font-size: 1.1rem; font-weight: 700; color: var(--primary); }
+        .technician-stats { margin-top: 0.8rem; font-size: 0.85rem; color: var(--text-secondary); }
+        .technician-stats div { margin-bottom: 0.3rem; }
+        
+        /* ============================================ */
+        /* DEVICES SLIDER */
+        /* ============================================ */
+        .devices-slider {
+            display: flex;
+            overflow-x: auto;
+            gap: 1rem;
+            padding: 0.5rem 0 1.5rem 0;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) var(--border-light);
+        }
+        .devices-slider::-webkit-scrollbar {
+            height: 6px;
+        }
+        .devices-slider::-webkit-scrollbar-track {
+            background: var(--border-light);
+            border-radius: var(--radius-full);
+        }
+        .devices-slider::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: var(--radius-full);
+        }
+        
+        /* ============================================ */
+        /* UTILITY CLASSES */
+        /* ============================================ */
+        .text-small { font-size: 0.8rem; color: var(--text-muted); }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .text-warning { color: var(--warning); }
+        .text-primary { color: var(--primary); }
+        .mt-2 { margin-top: 0.5rem; }
+        .mt-3 { margin-top: 0.75rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-3 { margin-bottom: 0.75rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .w-100 { width: 100%; }
+        .d-flex { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .justify-between { justify-content: space-between; }
+        .items-center { align-items: center; }
+        .gap-1 { gap: 0.25rem; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+
+        /* ============================================ */
+        /* ADDED STYLES - AUGMENTATION ONLY */
+        /* ============================================ */
+        /* ADDED FEATURE: Toast Notifications Container */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            min-width: 250px;
+            padding: 12px 20px;
+            background: var(--surface);
+            color: var(--text-primary);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            border-right: 4px solid var(--primary);
+            animation: toastSlideIn 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+        }
+
+        .toast.success { border-right-color: var(--success); }
+        .toast.error { border-right-color: var(--danger); }
+        .toast.warning { border-right-color: var(--warning); }
+        .toast.info { border-right-color: var(--info); }
+
+        @keyframes toastSlideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ADDED FEATURE: Skeleton Loading */
+        .skeleton {
+            background: linear-gradient(90deg, var(--surface-hover) 25%, var(--border-light) 50%, var(--surface-hover) 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: var(--radius-sm);
+        }
+
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* ADDED FEATURE: Quick Status Buttons */
+        .quick-status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+
+        .quick-status-btn {
+            padding: 0.5rem;
+            background: var(--surface-hover);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            text-align: center;
+        }
+
+        .quick-status-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        /* ADDED FEATURE: Maintenance Notes */
+        .maintenance-notes {
+            background: var(--surface-hover);
+            padding: 1rem;
+            border-radius: var(--radius-lg);
+            margin: 1rem 0;
+        }
+
+        .maintenance-notes textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border-light);
+            border-radius: var(--radius-md);
+            background: var(--surface);
+            color: var(--text-primary);
+            font-family: 'Cairo', sans-serif;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        /* ADDED FEATURE: Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            backdrop-filter: blur(4px);
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--surface);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* ============================================ */
+        /* RESPONSIVE */
+        /* ============================================ */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(280px); z-index: 100; }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-right: 0; }
+            .menu-toggle { display: block; }
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .chatbot-container { width: calc(100% - 2rem); left: 1rem; right: 1rem; bottom: 5rem; }
+            .filters-bar { flex-direction: column; align-items: stretch; }
+            .filter-group { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ADDED FEATURE: Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <!-- ADDED FEATURE: Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><i class="fas fa-tools"></i></div>
+                    <div class="logo-text"><h2>AK Pro سيستم</h2><p>مركز صيانة الهواتف</p></div>
+                </div>
+                <button class="theme-toggle d-none d-md-block" onclick="toggleSidebar()"><i class="fas fa-times"></i></button>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item"><a href="#" class="nav-link active" onclick="showPage('dashboard')"><i class="fas fa-chart-pie"></i><span>لوحة التحكم</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link" onclick="showPage('devices')"><i class="fas fa-mobile-alt"></i><span>الأجهزة</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link" onclick="showPage('new-device')"><i class="fas fa-plus-circle"></i><span>تسجيل جهاز جديد</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link" onclick="showPage('technicians')"><i class="fas fa-users"></i><span>الفنيين</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link" onclick="showPage('profits')"><i class="fas fa-chart-line"></i><span>الأرباح</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link" onclick="showPage('reports')"><i class="fas fa-file-alt"></i><span>التقارير</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link" onclick="showPage('settings')"><i class="fas fa-cog"></i><span>الإعدادات</span></a></li>
+            </ul>
+            <div style="margin-top: auto; padding-top: 2rem;">
+                <div class="user-menu" onclick="toggleUserMenu()">
+                    <div class="user-avatar">أ</div>
+                    <div class="user-info"><div class="user-name">حسام الدين </div><div class="user-role">مدير النظام</div></div>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+                <h1 class="page-title" id="pageTitle">لوحة التحكم</h1>
+                <div class="top-bar-actions">
+                    <button class="theme-toggle" onclick="toggleTheme()" id="themeToggle"><i class="fas fa-moon"></i></button>
+                    <button class="btn btn-primary" onclick="showPage('new-device')"><i class="fas fa-plus"></i><span>جهاز جديد</span></button>
+                </div>
+            </div>
+            
+            <!-- Pages Container -->
+            <div id="pageContainer"></div>
+        </main>
+    </div>
+    
+    <!-- AI Assistant Chatbot -->
+    <button class="chatbot-toggle" onclick="toggleChatbot()"><i class="fas fa-robot"></i></button>
+    <div class="chatbot-container" id="chatbotContainer">
+        <div class="chatbot-header">
+            <div class="chatbot-title"><i class="fas fa-robot"></i><span>المساعد الذكي AI</span></div>
+            <button class="chatbot-close" onclick="toggleChatbot()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="chatbot-messages" id="chatbotMessages">
+            <div class="message bot">
+                <div class="message-content">مرحباً! أنا المساعد الذكي. يمكنني الإجابة عن أسئلتك حول الأجهزة، الإحصائيات، الأرباح، والفنيين.</div>
+                <div class="message-time">الآن</div>
+            </div>
+        </div>
+        <div class="chatbot-input">
+            <input type="text" id="chatbotInput" placeholder="اكتب سؤالك هنا..." onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+    
+    <!-- Modals -->
+    <div class="modal" id="deviceDetailsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">تفاصيل الجهاز</h3>
+                <button class="modal-close" onclick="closeModal('deviceDetailsModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="deviceDetailsModalBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('deviceDetailsModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="editDeviceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">تعديل الجهاز</h3>
+                <button class="modal-close" onclick="closeModal('editDeviceModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="editDeviceModalBody"></div>
+        </div>
+    </div>
+    
+    <div class="modal" id="transferModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">تحويل لفني آخر</h3>
+                <button class="modal-close" onclick="closeModal('transferModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="transferModalBody"></div>
+        </div>
+    </div>
+    
+    <div class="modal" id="deliverModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">تسليم الجهاز</h3>
+                <button class="modal-close" onclick="closeModal('deliverModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="deliverModalBody"></div>
+        </div>
+    </div>
+    
+    <div class="modal" id="solutionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">تسجيل حل المشكلة</h3>
+                <button class="modal-close" onclick="closeModal('solutionModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="solutionModalBody"></div>
+        </div>
+    </div>
+
+    <!-- ADDED FEATURE: New Modal for Repair Timeline -->
+    <div class="modal" id="timelineModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">سجل الصيانة (Repair Timeline)</h3>
+                <button class="modal-close" onclick="closeModal('timelineModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="timelineModalBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('timelineModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ============================================
+        // CONFIGURATION
+        // ============================================
+        const CONFIG = {
+            // قم بتغيير هذا الرابط بعد نشر Google Apps Script
+            APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzoTX3YVK9j3vZefenjiypIW_B2dcQrKKkvsnCFcgO9XuzwrPL3mDriz0wIgFySBEM1/exec',
+            GEMINI_API_KEY: 'AIzaSyCeDmWji8FceO62omrkLx68o0uOTMyoWZ4',
+            GEMINI_API_URL: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+            TECHNICIANS: [' مهندس حسام', 'محمد حسن', 'زياد خالد ', 'يوسف محمد', 'علي خالد']
+        };
+
+        // ============================================
+        // GLOBAL STATE
+        // ============================================
+        let currentPage = 'dashboard';
+        let allDevices = [];
+        let techniciansList = [];
+        let currentFilters = {
+            status: 'all',
+            technician: 'all',
+            dateFrom: '',
+            dateTo: '',
+            searchQuery: ''
+        };
+        let currentSort = { field: 'date_created', order: 'desc' };
+        
+        // ADDED FEATURE: Debounce timers
+        let searchDebounceTimer = null;
+        let refreshDebounceTimer = null;
+        
+        // ADDED FEATURE: Request tracking to prevent duplicates
+        let pendingRequests = new Map();
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', async function() {
+            checkTheme();
+            await loadAllData();
+            showPage('dashboard');
+            startAutoRefresh();
+            
+            // ADDED FEATURE: Lazy load images if any
+            if ('loading' in HTMLImageElement.prototype) {
+                const images = document.querySelectorAll('img[loading="lazy"]');
+                images.forEach(img => {
+                    img.loading = 'lazy';
+                });
+            }
+        });
+
+        function startAutoRefresh() {
+            setInterval(async () => {
+                await loadAllData();
+                if (currentPage === 'devices') renderDevicesPage();
+                else if (currentPage === 'dashboard') renderDashboardPage();
+                else if (currentPage === 'technicians') renderTechniciansPage();
+                else if (currentPage === 'profits') renderProfitsPage();
+            }, 30000); // تحديث كل 30 ثانية
+        }
+
+        // ============================================
+        // GOOGLE APPS SCRIPT API CALLS
+        // ============================================
+        async function callAppsScript(action, payload = {}) {
+            // ADDED FEATURE: Prevent duplicate pending requests
+            const requestKey = `${action}-${JSON.stringify(payload)}`;
+            if (pendingRequests.has(requestKey)) {
+                return pendingRequests.get(requestKey);
+            }
+
+            // ADDED FEATURE: Show loading overlay for critical actions
+            if (action === 'ADD_DEVICE' || action === 'UPDATE_DEVICE') {
+                document.getElementById('loadingOverlay').classList.add('active');
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('action', action);
+                formData.append('payload', JSON.stringify(payload));
+
+                const requestPromise = fetch(CONFIG.APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: formData
+                }).then(async response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const data = await response.json();
+                    return data;
+                }).finally(() => {
+                    pendingRequests.delete(requestKey);
+                    // ADDED FEATURE: Hide loading overlay
+                    if (action === 'ADD_DEVICE' || action === 'UPDATE_DEVICE') {
+                        document.getElementById('loadingOverlay').classList.remove('active');
+                    }
+                });
+
+                pendingRequests.set(requestKey, requestPromise);
+                return await requestPromise;
+            } catch (error) {
+                console.error('API Call Error:', error);
+                showToast('خطأ في الاتصال بقاعدة البيانات', 'error');
+                return { success: false, error: error.message };
+            }
+        }
+
+        async function loadAllData() {
+            try {
+                const [devicesRes, techniciansRes] = await Promise.all([
+                    callAppsScript('GET_DEVICES'),
+                    callAppsScript('GET_TECHNICIANS')
+                ]);
+
+                if (devicesRes.success) {
+                    allDevices = devicesRes.data || [];
+                }
+
+                if (techniciansRes.success) {
+                    techniciansList = techniciansRes.data || CONFIG.TECHNICIANS.map((name, index) => ({
+                        id: `TECH${index + 1}`,
+                        name: name,
+                        total: 0,
+                        inProgress: 0,
+                        finished: 0,
+                        profit: 0
+                    }));
+                }
+
+                // تحديث إحصائيات الفنيين بناءً على الأجهزة
+                updateTechniciansStats();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showToast('خطأ في تحميل البيانات', 'error');
+            }
+        }
+
+        function updateTechniciansStats() {
+            techniciansList.forEach(tech => {
+                const techDevices = allDevices.filter(d => d.opened_by === tech.name || d.other_technician_name === tech.name);
+                tech.total = techDevices.length;
+                tech.inProgress = techDevices.filter(d => d.status === 'in_progress').length;
+                tech.finished = techDevices.filter(d => d.status === 'delivered').length;
+                tech.profit = techDevices.reduce((sum, d) => sum + (parseFloat(d.price) || 0), 0);
+            });
+        }
+
+        // ============================================
+        // PAGE ROUTING
+        // ============================================
+        function showPage(page) {
+            currentPage = page;
+            
+            // تحديث النشط في القائمة
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('onclick')?.includes(page)) {
+                    link.classList.add('active');
+                }
+            });
+
+            // تحديث عنوان الصفحة
+            const titles = {
+                dashboard: 'لوحة التحكم',
+                devices: 'الأجهزة',
+                'new-device': 'تسجيل جهاز جديد',
+                technicians: 'الفنيين',
+                profits: 'الأرباح',
+                reports: 'التقارير',
+                settings: 'الإعدادات'
+            };
+            document.getElementById('pageTitle').textContent = titles[page] || ' AK Pro سيستم';
+
+            // ADDED FEATURE: Skeleton loading
+            const container = document.getElementById('pageContainer');
+            container.innerHTML = '<div class="skeleton" style="height: 200px;"></div><div class="skeleton" style="height: 300px; margin-top: 1rem;"></div>';
+            
+            // تحميل الصفحة المناسبة
+            setTimeout(() => {
+                switch(page) {
+                    case 'dashboard':
+                        renderDashboardPage();
+                        break;
+                    case 'devices':
+                        renderDevicesPage();
+                        break;
+                    case 'new-device':
+                        renderNewDevicePage();
+                        break;
+                    case 'technicians':
+                        renderTechniciansPage();
+                        break;
+                    case 'profits':
+                        renderProfitsPage();
+                        break;
+                    default:
+                        renderUnderConstruction();
+                }
+            }, 300); // Simulate loading
+        }
+
+        // ============================================
+        // DASHBOARD PAGE
+        // ============================================
+        function renderDashboardPage() {
+            const today = new Date().toDateString();
+            const todayDevices = allDevices.filter(d => {
+                const deviceDate = new Date(d.date_created).toDateString();
+                return deviceDate === today;
+            });
+
+            const stats = calculateStats();
+
+            let html = `
+                <div class="dashboard-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">إجمالي الأجهزة</span>
+                            <div class="stat-icon"><i class="fas fa-mobile-alt"></i></div>
+                        </div>
+                        <div class="stat-value">${stats.total}</div>
+                        <div class="text-small">+${stats.newToday} اليوم</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">قيد الصيانة</span>
+                            <div class="stat-icon"><i class="fas fa-tools"></i></div>
+                        </div>
+                        <div class="stat-value">${stats.inProgress}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">منتهية</span>
+                            <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                        </div>
+                        <div class="stat-value">${stats.delivered}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">إجمالي الأرباح</span>
+                            <div class="stat-icon"><i class="fas fa-money-bill-wave"></i></div>
+                        </div>
+                        <div class="stat-value">${stats.totalProfit}جنيه</div>
+                        <div class="text-small">${stats.monthlyProfit} هذا الشهر</div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3 class="section-title">أحدث الأجهزة المستلمة</h3>
+                        <button class="btn btn-secondary btn-sm" onclick="showPage('devices')">عرض الكل</button>
+                    </div>
+                    <div class="devices-slider" id="todayDevicesSlider">
+                        ${todayDevices.length ? todayDevices.slice(0, 10).map(device => `
+                            <div class="device-card" onclick="showDeviceDetails('${device.id}')">
+                                <span class="badge badge-${getStatusBadgeClass(device.status)}">${getStatusText(device.status)}</span>
+                                <h4>${device.customer_name}</h4>
+                                <p><i class="fas fa-mobile-alt"></i> ${device.device_name}</p>
+                                <p><i class="fas fa-tag"></i> ${device.repair_number || device.device_code}</p>
+                                <p class="text-small"><i class="fas fa-exclamation-circle"></i> ${device.problem.substring(0, 50)}${device.problem.length > 50 ? '...' : ''}</p>
+                                <p class="text-small"><i class="fas fa-user"></i> ${device.opened_by || 'غير محدد'}</p>
+                            </div>
+                        `).join('') : '<p class="text-small">لا توجد أجهزة جديدة اليوم</p>'}
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3 class="section-title">الفنيين - أداء اليوم</h3>
+                    </div>
+                    <div class="technicians-grid">
+                        ${techniciansList.map(tech => `
+                            <div class="technician-card" onclick="showTechnicianDetails('${tech.id}')">
+                                <h3>${tech.name}</h3>
+                                <div class="technician-stats">
+                                    <div><i class="fas fa-box"></i> الإجمالي: ${tech.total}</div>
+                                    <div><i class="fas fa-cog"></i> قيد العمل: ${tech.inProgress}</div>
+                                    <div><i class="fas fa-check"></i> منتهي: ${tech.finished}</div>
+                                    <div><i class="fas fa-coins"></i> الأرباح: ${tech.profit} جنيه</div>
+                                    <div class="progress-bar mt-2">
+                                        <div class="progress-fill" style="width: ${tech.finished && tech.total ? (tech.finished / tech.total * 100) : 0}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3 class="section-title">إحصائيات سريعة</h3>
+                    </div>
+                    <div class="d-flex">
+                        <div class="stat-mini">
+                            <span class="stat-mini-label">الأعطال الأكثر شيوعاً</span>
+                            <ul class="mt-2">
+                                ${getTopProblems().map(p => `<li>${p.problem}: ${p.count}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="stat-mini">
+                            <span class="stat-mini-label">الأجهزة حسب الفني</span>
+                            <ul class="mt-2">
+                                ${techniciansList.map(t => `<li>${t.name}: ${t.inProgress} جهاز</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('pageContainer').innerHTML = html;
+        }
+
+        function calculateStats() {
+            const today = new Date().toDateString();
+            const now = new Date();
+            const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+            return {
+                total: allDevices.length,
+                newToday: allDevices.filter(d => new Date(d.date_created).toDateString() === today).length,
+                inProgress: allDevices.filter(d => d.status === 'in_progress' || d.status === 'received').length,
+                delivered: allDevices.filter(d => d.status === 'delivered').length,
+                totalProfit: allDevices.reduce((sum, d) => sum + (parseFloat(d.price) || 0), 0),
+                monthlyProfit: allDevices
+                    .filter(d => new Date(d.date_created) >= monthStart && d.status === 'delivered')
+                    .reduce((sum, d) => sum + (parseFloat(d.price) || 0), 0)
+            };
+        }
+
+        function getTopProblems(limit = 5) {
+            const problemCount = {};
+            allDevices.forEach(device => {
+                const problem = device.problem;
+                problemCount[problem] = (problemCount[problem] || 0) + 1;
+            });
+            
+            return Object.entries(problemCount)
+                .map(([problem, count]) => ({ problem, count }))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, limit);
+        }
+
+        // ============================================
+        // DEVICES PAGE
+        // ============================================
+        function renderDevicesPage() {
+            const filteredDevices = filterDevices();
+            const sortedDevices = sortDevices(filteredDevices);
+
+            let html = `
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3 class="section-title">البحث والفلترة</h3>
+                    </div>
+                    
+                    <!-- Search Bar -->
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" class="form-control" placeholder="بحث باسم العميل، رقم الهاتف، أو كود الجهاز..." 
+                               value="${currentFilters.searchQuery}" onkeyup="handleSearchDebounced(event)">
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="filters-bar">
+                        <div class="filter-group">
+                            <button class="filter-btn ${currentFilters.status === 'all' ? 'active' : ''}" onclick="setFilter('status', 'all')">الكل</button>
+                            <button class="filter-btn ${currentFilters.status === 'received' ? 'active' : ''}" onclick="setFilter('status', 'received')">مستلم</button>
+                            <button class="filter-btn ${currentFilters.status === 'in_progress' ? 'active' : ''}" onclick="setFilter('status', 'in_progress')">قيد الصيانة</button>
+                            <button class="filter-btn ${currentFilters.status === 'delivered' ? 'active' : ''}" onclick="setFilter('status', 'delivered')">مسلم</button>
+                        </div>
+
+                        <select class="form-control" style="width: auto;" onchange="setFilter('technician', this.value)">
+                            <option value="all">جميع الفنيين</option>
+                            ${techniciansList.map(t => `<option value="${t.name}" ${currentFilters.technician === t.name ? 'selected' : ''}>${t.name}</option>`).join('')}
+                        </select>
+
+                        <input type="date" class="form-control" style="width: auto;" value="${currentFilters.dateFrom}" onchange="setFilter('dateFrom', this.value)" placeholder="من تاريخ">
+                        <input type="date" class="form-control" style="width: auto;" value="${currentFilters.dateTo}" onchange="setFilter('dateTo', this.value)" placeholder="إلى تاريخ">
+
+                        <select class="form-control" style="width: auto;" onchange="setSort(this.value)">
+                            <option value="date_created-desc">الأحدث أولاً</option>
+                            <option value="date_created-asc">الأقدم أولاً</option>
+                            <option value="customer_name-asc">العميل (أ - ي)</option>
+                            <option value="customer_name-desc">العميل (ي - أ)</option>
+                            <option value="price-desc">الأعلى سعراً</option>
+                            <option value="price-asc">الأقل سعراً</option>
+                        </select>
+
+                        <button class="btn btn-secondary btn-sm" onclick="resetFilters()">
+                            <i class="fas fa-undo"></i> إعادة تعيين
+                        </button>
+                    </div>
+
+                    <!-- Results Count -->
+                    <div class="d-flex justify-between items-center mb-3">
+                        <span class="text-small">إجمالي النتائج: ${sortedDevices.length}</span>
+                        <button class="btn btn-secondary btn-sm" onclick="refreshData()">
+                            <i class="fas fa-sync-alt"></i> تحديث
+                        </button>
+                    </div>
+
+                    <!-- Devices Grid -->
+                    <div class="devices-grid">
+                        ${sortedDevices.length ? sortedDevices.map(device => `
+                            <div class="device-card" onclick="showDeviceDetails('${device.id}')">
+                                <span class="badge badge-${getStatusBadgeClass(device.status)}">${getStatusText(device.status)}</span>
+                                <h4>${device.customer_name}</h4>
+                                <p><i class="fas fa-mobile-alt"></i> ${device.device_name}</p>
+                                <p><i class="fas fa-tag"></i> ${device.repair_number || device.device_code}</p>
+                                <p><i class="fas fa-phone"></i> ${device.customer_phone}</p>
+                                <p class="text-small"><i class="fas fa-exclamation-circle"></i> ${device.problem.substring(0, 50)}${device.problem.length > 50 ? '...' : ''}</p>
+                                <p class="text-small"><i class="fas fa-user"></i> ${device.opened_by || 'غير محدد'}</p>
+                                ${device.price ? `<p class="text-small"><i class="fas fa-coins"></i> ${device.price} جنيه</p>` : ''}
+                                
+                                <div class="d-flex gap-1 mt-2" style="justify-content: flex-end;" onclick="event.stopPropagation()">
+                                    <button class="btn btn-secondary btn-icon btn-sm" onclick="editDevice('${device.id}')" title="تعديل">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    ${device.status !== 'delivered' ? `
+                                        <button class="btn btn-success btn-icon btn-sm" onclick="showDeliverModal('${device.id}')" title="تسليم">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    ` : ''}
+                                    ${device.status === 'in_progress' ? `
+                                        <button class="btn btn-primary btn-icon btn-sm" onclick="showTransferModal('${device.id}')" title="تحويل لفني آخر">
+                                            <i class="fas fa-user-friends"></i>
+                                        </button>
+                                    ` : ''}
+                                    <button class="btn btn-warning btn-icon btn-sm" onclick="showSolutionModal('${device.id}')" title="تسجيل حل">
+                                        <i class="fas fa-wrench"></i>
+                                    </button>
+                                    <!-- ADDED FEATURE: Timeline button -->
+                                    <button class="btn btn-info btn-icon btn-sm" onclick="showTimelineModal('${device.id}')" title="سجل الصيانة">
+                                        <i class="fas fa-history"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('') : `
+                            <div class="section-card" style="grid-column: 1/-1; text-align: center;">
+                                <p>لا توجد نتائج تطابق البحث</p>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('pageContainer').innerHTML = html;
+        }
+
+        function filterDevices() {
+            return allDevices.filter(device => {
+                // فلترة حسب الحالة
+                if (currentFilters.status !== 'all' && device.status !== currentFilters.status) {
+                    return false;
+                }
+
+                // فلترة حسب الفني
+                if (currentFilters.technician !== 'all' && 
+                    device.opened_by !== currentFilters.technician && 
+                    device.other_technician_name !== currentFilters.technician) {
+                    return false;
+                }
+
+                // فلترة حسب التاريخ
+                if (currentFilters.dateFrom) {
+                    const deviceDate = new Date(device.date_created);
+                    const fromDate = new Date(currentFilters.dateFrom);
+                    if (deviceDate < fromDate) return false;
+                }
+
+                if (currentFilters.dateTo) {
+                    const deviceDate = new Date(device.date_created);
+                    const toDate = new Date(currentFilters.dateTo);
+                    toDate.setHours(23, 59, 59);
+                    if (deviceDate > toDate) return false;
+                }
+
+                // فلترة حسب البحث
+                if (currentFilters.searchQuery) {
+                    const query = currentFilters.searchQuery.toLowerCase();
+                    return (
+                        (device.customer_name && device.customer_name.toLowerCase().includes(query)) ||
+                        (device.customer_phone && device.customer_phone.includes(query)) ||
+                        (device.repair_number && device.repair_number.toLowerCase().includes(query)) ||
+                        (device.device_code && device.device_code.toLowerCase().includes(query))
+                    );
+                }
+
+                return true;
+            });
+        }
+
+        function sortDevices(devices) {
+            const [field, order] = currentSort.field.split('-');
+            
+            return [...devices].sort((a, b) => {
+                let aVal = a[field] || '';
+                let bVal = b[field] || '';
+
+                if (field === 'price') {
+                    aVal = parseFloat(aVal) || 0;
+                    bVal = parseFloat(bVal) || 0;
+                } else if (field === 'date_created') {
+                    aVal = new Date(aVal).getTime();
+                    bVal = new Date(bVal).getTime();
+                } else {
+                    aVal = String(aVal).toLowerCase();
+                    bVal = String(bVal).toLowerCase();
+                }
+
+                if (aVal < bVal) return order === 'asc' ? -1 : 1;
+                if (aVal > bVal) return order === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
+
+        // MODIFIED: Added debounced search
+        function handleSearchDebounced(event) {
+            if (searchDebounceTimer) {
+                clearTimeout(searchDebounceTimer);
+            }
+            searchDebounceTimer = setTimeout(() => {
+                currentFilters.searchQuery = event.target.value;
+                renderDevicesPage();
+            }, 500);
+        }
+
+        function setFilter(filterType, value) {
+            currentFilters[filterType] = value;
+            renderDevicesPage();
+        }
+
+        function setSort(value) {
+            currentSort.field = value;
+            renderDevicesPage();
+        }
+
+        function resetFilters() {
+            currentFilters = {
+                status: 'all',
+                technician: 'all',
+                dateFrom: '',
+                dateTo: '',
+                searchQuery: ''
+            };
+            renderDevicesPage();
+        }
+
+        // ============================================
+        // NEW DEVICE PAGE
+        // ============================================
+        function renderNewDevicePage() {
+            let html = `
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3 class="section-title">تسجيل جهاز جديد</h3>
+                    </div>
+                    
+                    <form id="newDeviceForm" onsubmit="submitNewDevice(event)">
+                        <div class="form-group">
+                            <label class="form-label">اسم العميل *</label>
+                            <input type="text" class="form-control" id="customerName" required 
+                                   placeholder="أدخل اسم العميل كاملاً">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">رقم الهاتف *</label>
+                            <input type="tel" class="form-control" id="customerPhone" required 
+                                   placeholder="05xxxxxxxx" pattern="[0-9]{10,}">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">البريد الإلكتروني</label>
+                            <input type="email" class="form-control" id="customerEmail" 
+                                   placeholder="example@domain.com">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">نوع الجهاز *</label>
+                            <input type="text" class="form-control" id="deviceName" required 
+                                   placeholder="مثال: iPhone 13 Pro, Samsung S21">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">المشكلة *</label>
+                            <textarea class="form-control" id="problem" rows="4" required 
+                                      placeholder="وصف دقيق للمشكلة"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">الفني المسؤول *</label>
+                            <select class="form-control" id="openedBy" required>
+                                <option value="">اختر الفني</option>
+                                ${CONFIG.TECHNICIANS.map(t => `<option value="${t}">${t}</option>`).join('')}
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">ملاحظات إضافية</label>
+                            <textarea class="form-control" id="notes" rows="3" 
+                                      placeholder="أي ملاحظات إضافية..."></textarea>
+                        </div>
+
+                        <div class="d-flex justify-between">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> حفظ الجهاز
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="showPage('devices')">
+                                <i class="fas fa-times"></i> إلغاء
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+
+            document.getElementById('pageContainer').innerHTML = html;
+        }
+
+        async function submitNewDevice(event) {
+            event.preventDefault();
+
+            const deviceData = {
+                device_name: document.getElementById('deviceName').value,
+                problem: document.getElementById('problem').value,
+                customer_name: document.getElementById('customerName').value,
+                customer_phone: document.getElementById('customerPhone').value,
+                customer_email: document.getElementById('customerEmail').value,
+                opened_by: document.getElementById('openedBy').value,
+                notes: document.getElementById('notes').value,
+                status: 'received',
+                date_created: new Date().toISOString()
+            };
+
+            const result = await callAppsScript('ADD_DEVICE', deviceData);
+
+            if (result.success) {
+                showToast('تم تسجيل الجهاز بنجاح', 'success');
+                await loadAllData();
+                showPage('devices');
+            } else {
+                showToast('حدث خطأ أثناء التسجيل', 'error');
+            }
+        }
+
+        // ============================================
+        // TECHNICIANS PAGE
+        // ============================================
+        function renderTechniciansPage() {
+            let html = `
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3 class="section-title">الفنيين</h3>
+                        <button class="btn btn-primary btn-sm" onclick="showAddTechnicianModal()">
+                            <i class="fas fa-plus"></i> إضافة فني
+                        </button>
+                    </div>
+
+                    <div class="technicians-grid">
+                        ${techniciansList.map(tech => `
+                            <div class="technician-card" onclick="showTechnicianDetails('${tech.id}')">
+                                <h3>${tech.name}</h3>
+                                <div class="technician-stats">
+                                    <div><i class="fas fa-box"></i> إجمالي الأجهزة: ${tech.total}</div>
+                                    <div><i class="fas fa-cog"></i> قيد العمل: ${tech.inProgress}</div>
+                                    <div><i class="fas fa-check-circle"></i> منتهية: ${tech.finished}</div>
+                                    <div><i class="fas fa-coins"></i> إجمالي الأرباح: ${tech.profit} جنيه</div>
+                                    <div class="progress-bar mt-2">
+                                        <div class="progress-fill" style="width: ${tech.finished && tech.total ? (tech.finished / tech.total * 100) : 0}%"></div>
+                                    </div>
+                                    <div class="text-small mt-2">معدل الإنجاز: ${tech.finished && tech.total ? ((tech.finished / tech.total) * 100).toFixed(1) : 0}%</div>
+                                </div>
+                                
+                                <div class="d-flex gap-1 mt-2" style="justify-content: flex-end;" onclick="event.stopPropagation()">
+                                    <button class="btn btn-secondary btn-icon btn-sm" onclick="editTechnician('${tech.id}')" title="تعديل">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-primary btn-icon btn-sm" onclick="showTechnicianDevices('${tech.id}')" title="عرض الأجهزة">
+                                        <i class="fas fa-mobile-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('pageContainer').innerHTML = html;
+        }
+
+        // ============================================
+        // PROFITS PAGE
+        // ============================================
+        function renderProfitsPage() {
+            const stats = calculateStats();
+            const deliveredDevices = allDevices.filter(d => d.status === 'delivered' && d.price);
+            
+            // إحصائيات إضافية
+            const avgPrice = deliveredDevices.length ? 
+                (deliveredDevices.reduce((sum, d) => sum + parseFloat(d.price), 0) / deliveredDevices.length).toFixed(2) : 0;
+
+            const topTechnician = techniciansList.reduce((best, current) => 
+                (current.profit > best.profit) ? current : best, { profit: 0 });
+
+            let html = `
+                <div class="dashboard-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">إجمالي الأرباح</span>
+                            <div class="stat-icon"><i class="fas fa-coins"></i></div>
+                        </div>
+                        <div class="stat-value">${stats.totalProfit} جنيه</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">أرباح هذا الشهر</span>
+                            <div class="stat-icon"><i class="fas fa-calendar-alt"></i></div>
+                        </div>
+                        <div class="stat-value">${stats.monthlyProfit} جنيه</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">متوسط سعر الجهاز</span>
+                            <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                        </div>
+                        <div class="stat-value">${avgPrice} جنيه</div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">أعلى فني تحقيقاً</span>
+                            <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+                        </div>
+                        <div class="stat-value">${topTechnician.profit} جنيه</div>
+                        <div class="text-small">${topTechnician.name || 'لا يوجد'}</div>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3 class="section-title">الأجهزة المسلمة حسب الشهر</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>الشهر</th>
+                                    <th>عدد الأجهزة</th>
+                                    <th>الإجمالي</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${getMonthlyProfits().map(month => `
+                                    <tr>
+                                        <td>${month.month}</td>
+                                        <td>${month.count}</td>
+                                        <td>${month.total} جنيه</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3 class="section-title">آخر الأجهزة المسلمة</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>الجهاز</th>
+                                    <th>العميل</th>
+                                    <th>الفني</th>
+                                    <th>السعر</th>
+                                    <th>تاريخ التسليم</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${deliveredDevices.slice(-10).reverse().map(device => `
+                                    <tr onclick="showDeviceDetails('${device.id}')" style="cursor: pointer;">
+                                        <td>${device.device_name}</td>
+                                        <td>${device.customer_name}</td>
+                                        <td>${device.opened_by}</td>
+                                        <td>${device.price} جنيه</td>
+                                        <td>${new Date(device.last_update).toLocaleDateString('ar-EG')}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('pageContainer').innerHTML = html;
+        }
+
+        function getMonthlyProfits() {
+            const months = {};
+            const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 
+                               'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+            allDevices.filter(d => d.status === 'delivered' && d.price).forEach(device => {
+                const date = new Date(device.last_update || device.date_created);
+                const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
+                const monthName = `${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+                
+                if (!months[monthKey]) {
+                    months[monthKey] = { month: monthName, count: 0, total: 0 };
+                }
+                
+                months[monthKey].count++;
+                months[monthKey].total += parseFloat(device.price) || 0;
+            });
+
+            return Object.values(months).sort((a, b) => {
+                const [monthA, yearA] = a.month.split(' ');
+                const [monthB, yearB] = b.month.split(' ');
+                return yearB - yearA || monthB - monthA;
+            });
+        }
+
+        // ============================================
+        // DEVICE DETAILS & ACTIONS
+        // ============================================
+        async function showDeviceDetails(deviceId) {
+            const device = allDevices.find(d => d.id === deviceId);
+            if (!device) return;
+
+            // جلب سجل العمليات
+            const history = await getDeviceHistory(deviceId);
+            
+            // ADDED FEATURE: Get timeline
+            const timeline = await getDeviceTimeline(deviceId);
+
+            let html = `
+                <div class="device-details">
+                    <h4>${device.customer_name}</h4>
+                    <p><strong>الجهاز:</strong> ${device.device_name}</p>
+                    <p><strong>الكود:</strong> ${device.repair_number || device.device_code}</p>
+                    <p><strong>رقم الهاتف:</strong> ${device.customer_phone}</p>
+                    ${device.customer_email ? `<p><strong>البريد:</strong> ${device.customer_email}</p>` : ''}
+                    <p><strong>المشكلة:</strong> ${device.problem}</p>
+                    <p><strong>الحالة:</strong> <span class="badge badge-${getStatusBadgeClass(device.status)}">${getStatusText(device.status)}</span></p>
+                    <p><strong>الفني:</strong> ${device.opened_by || 'غير محدد'}</p>
+                    ${device.other_technician_name ? `<p><strong>تم التحويل إلى:</strong> ${device.other_technician_name}</p>` : ''}
+                    ${device.problem_solved ? `<p><strong>الحل:</strong> ${device.problem_solved}</p>` : ''}
+                    ${device.price ? `<p><strong>السعر:</strong> ${device.price} جنيه</p>` : ''}
+                    ${device.delivered_by ? `<p><strong>تم التسليم بواسطة:</strong> ${device.delivered_by}</p>` : ''}
+                    ${device.notes ? `<p><strong>ملاحظات:</strong> ${device.notes}</p>` : ''}
+                    <p><strong>تاريخ الاستلام:</strong> ${new Date(device.date_created).toLocaleString('ar-EG')}</p>
+                    <p><strong>آخر تحديث:</strong> ${new Date(device.last_update).toLocaleString('ar-EG')}</p>
+
+                    <!-- ADDED FEATURE: Quick Status Buttons -->
+                    <div class="quick-status-grid">
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'تم الفحص', 'فحص الجهاز وتشخيص المشكلة')"><i class="fas fa-search"></i> تم الفحص</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'تم فتح الجهاز', 'تم فتح الجهاز للصيانة')"><i class="fas fa-tools"></i> تم فتح الجهاز</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'تم تغيير قطعة', 'تم استبدال قطعة معيبة')"><i class="fas fa-microchip"></i> تم تغيير قطعة</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'تم تنظيف بوردة', 'تنظيف البوردة من الأتربة')"><i class="fas fa-broom"></i> تم تنظيف بوردة</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'الجهاز فاصل', 'الجهاز لا يعمل نهائياً')"><i class="fas fa-times-circle"></i> الجهاز فاصل</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'تم طلب قطعة غيار', 'تم طلب قطعة غيار من المورد')"><i class="fas fa-shopping-cart"></i> تم طلب قطعة غيار</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'جاري تحميل فلاشه', 'تحميل سوفت وير')"><i class="fas fa-download"></i> جاري تحميل فلاشه</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'جاري تفليش الجهاز', 'تفليش الجهاز')"><i class="fas fa-sync-alt"></i> جاري تفليش الجهاز</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'تم تفليش الجهاز', 'تم الانتهاء من التفليش')"><i class="fas fa-check"></i> تم تفليش الجهاز</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'الجهاز في الصيانة الدقيقة', 'صيانة دقيقة للمكونات')"><i class="fas fa-microscope"></i> في الصيانة الدقيقة</button>
+                        <button class="quick-status-btn" onclick="addTimelineEntry('${device.id}', 'في انتظار تقفيل الجهاز', 'بانتظار التجميع النهائي')"><i class="fas fa-hourglass-half"></i> في انتظار تقفيل الجهاز</button>
+                    </div>
+
+                    <!-- ADDED FEATURE: Maintenance Notes -->
+                    <div class="maintenance-notes">
+                        <label class="form-label">تفاصيل الصيانة</label>
+                        <textarea id="maintenanceNote" placeholder="أكتب ملاحظات فنية عن الصيانة..."></textarea>
+                        <button class="btn btn-primary btn-sm mt-2" onclick="addMaintenanceNote('${device.id}')">
+                            <i class="fas fa-plus"></i> إضافة ملاحظة
+                        </button>
+                    </div>
+
+                    <hr>
+
+                    <!-- ADDED FEATURE: Display Timeline -->
+                    <h5>سجل الصيانة (Repair Timeline)</h5>
+                    <div class="timeline" id="timelineDisplay">
+                        ${timeline.length ? timeline.map(event => `
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-time">${new Date(event.timestamp).toLocaleString('ar-EG')}</div>
+                                    <div class="timeline-title">${event.status}</div>
+                                    <div>${event.note || ''}</div>
+                                    <div class="text-small">بواسطة: ${event.performed_by || 'النظام'}</div>
+                                </div>
+                            </div>
+                        `).join('') : '<p class="text-small">لا توجد أحداث مسجلة في سجل الصيانة</p>'}
+                    </div>
+
+                    <hr>
+
+                    <h5>سجل العمليات</h5>
+                    <div class="timeline">
+                        ${history.length ? history.map(event => `
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-time">${new Date(event.timestamp).toLocaleString('ar-EG')}</div>
+                                    <div class="timeline-title">${event.action}</div>
+                                    <div>${event.description}</div>
+                                    ${event.performed_by ? `<div class="text-small">بواسطة: ${event.performed_by}</div>` : ''}
+                                </div>
+                            </div>
+                        `).join('') : '<p class="text-small">لا توجد عمليات مسجلة</p>'}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('deviceDetailsModalBody').innerHTML = html;
+            openModal('deviceDetailsModal');
+        }
+
+        async function getDeviceHistory(deviceId) {
+            const result = await callAppsScript('GET_DEVICE_HISTORY', { device_id: deviceId });
+            return result.success ? result.data : [];
+        }
+
+        // ADDED FEATURE: Timeline functions
+        async function getDeviceTimeline(deviceId) {
+            const result = await callAppsScript('GET_DEVICE_TIMELINE', { device_id: deviceId });
+            return result.success ? result.data : [];
+        }
+
+        async function addTimelineEntry(deviceId, status, note) {
+            const entry = {
+                device_id: deviceId,
+                status: status,
+                note: note,
+                timestamp: new Date().toISOString(),
+                performed_by: 'مدير النظام' // Should get from user session
+            };
+
+            const result = await callAppsScript('ADD_TIMELINE_ENTRY', entry);
+            
+            if (result.success) {
+                showToast('تم تسجيل الحالة في سجل الصيانة', 'success');
+                // Log this action
+                await logAction('add_timeline', `تم إضافة حالة: ${status} للجهاز`, deviceId);
+                showDeviceDetails(deviceId); // Refresh
+            } else {
+                showToast('حدث خطأ أثناء التسجيل', 'error');
+            }
+        }
+
+        async function addMaintenanceNote(deviceId) {
+            const note = document.getElementById('maintenanceNote').value;
+            if (!note.trim()) {
+                showToast('الرجاء كتابة ملاحظة', 'warning');
+                return;
+            }
+
+            await addTimelineEntry(deviceId, 'ملاحظة صيانة', note);
+            document.getElementById('maintenanceNote').value = '';
+        }
+
+        function showTimelineModal(deviceId) {
+            const device = allDevices.find(d => d.id === deviceId);
+            if (!device) return;
+
+            getDeviceTimeline(deviceId).then(timeline => {
+                let html = `
+                    <div class="timeline">
+                        ${timeline.length ? timeline.map(event => `
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-time">${new Date(event.timestamp).toLocaleString('ar-EG')}</div>
+                                    <div class="timeline-title">${event.status}</div>
+                                    <div>${event.note || ''}</div>
+                                    <div class="text-small">بواسطة: ${event.performed_by || 'النظام'}</div>
+                                </div>
+                            </div>
+                        `).join('') : '<p class="text-small">لا توجد أحداث مسجلة في سجل الصيانة</p>'}
+                    </div>
+                `;
+                document.getElementById('timelineModalBody').innerHTML = html;
+                openModal('timelineModal');
+            });
+        }
+
+        // ADDED FEATURE: Logging system
+        async function logAction(action, description, deviceId = null) {
+            const logEntry = {
+                action: action,
+                description: description,
+                device_id: deviceId,
+                timestamp: new Date().toISOString(),
+                user: 'مدير النظام' // Should get from user session
+            };
+            
+            // Send to server (optional, can be stored in Google Sheets)
+            await callAppsScript('ADD_LOG', logEntry);
+        }
+
+        function editDevice(deviceId) {
+            const device = allDevices.find(d => d.id === deviceId);
+            if (!device) return;
+
+            let html = `
+                <form id="editDeviceForm" onsubmit="submitEditDevice(event, '${deviceId}')">
+                    <div class="form-group">
+                        <label class="form-label">اسم العميل</label>
+                        <input type="text" class="form-control" id="editCustomerName" value="${device.customer_name || ''}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">رقم الهاتف</label>
+                        <input type="tel" class="form-control" id="editCustomerPhone" value="${device.customer_phone || ''}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">البريد الإلكتروني</label>
+                        <input type="email" class="form-control" id="editCustomerEmail" value="${device.customer_email || ''}">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">نوع الجهاز</label>
+                        <input type="text" class="form-control" id="editDeviceName" value="${device.device_name || ''}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">المشكلة</label>
+                        <textarea class="form-control" id="editProblem" rows="3" required>${device.problem || ''}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">الفني المسؤول</label>
+                        <select class="form-control" id="editOpenedBy" required>
+                            ${CONFIG.TECHNICIANS.map(t => `
+                                <option value="${t}" ${device.opened_by === t ? 'selected' : ''}>${t}</option>
+                            `).join('')}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">ملاحظات</label>
+                        <textarea class="form-control" id="editNotes" rows="3">${device.notes || ''}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-between">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> حفظ التعديلات
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('editDeviceModal')">
+                            <i class="fas fa-times"></i> إلغاء
+                        </button>
+                    </div>
+                </form>
+            `;
+
+            document.getElementById('editDeviceModalBody').innerHTML = html;
+            openModal('editDeviceModal');
+        }
+
+        async function submitEditDevice(event, deviceId) {
+            event.preventDefault();
+
+            const updateData = {
+                id: deviceId,
+                customer_name: document.getElementById('editCustomerName').value,
+                customer_phone: document.getElementById('editCustomerPhone').value,
+                customer_email: document.getElementById('editCustomerEmail').value,
+                device_name: document.getElementById('editDeviceName').value,
+                problem: document.getElementById('editProblem').value,
+                opened_by: document.getElementById('editOpenedBy').value,
+                notes: document.getElementById('editNotes').value
+            };
+
+            const result = await callAppsScript('UPDATE_DEVICE', updateData);
+
+            if (result.success) {
+                showToast('تم تحديث البيانات بنجاح', 'success');
+                await logAction('edit_device', `تم تعديل بيانات الجهاز ${deviceId}`, deviceId);
+                closeModal('editDeviceModal');
+                await loadAllData();
+                showPage('devices');
+            } else {
+                showToast('حدث خطأ أثناء التحديث', 'error');
+            }
+        }
+
+        function showTransferModal(deviceId) {
+            const device = allDevices.find(d => d.id === deviceId);
+            if (!device) return;
+
+            const otherTechnicians = CONFIG.TECHNICIANS.filter(t => t !== device.opened_by);
+
+            let html = `
+                <form id="transferForm" onsubmit="submitTransfer(event, '${deviceId}')">
+                    <p><strong>الجهاز:</strong> ${device.device_name}</p>
+                    <p><strong>العميل:</strong> ${device.customer_name}</p>
+                    <p><strong>الفني الحالي:</strong> ${device.opened_by}</p>
+
+                    <div class="form-group">
+                        <label class="form-label">الفني الجديد *</label>
+                        <select class="form-control" id="newTechnician" required>
+                            <option value="">اختر الفني الجديد</option>
+                            ${otherTechnicians.map(t => `<option value="${t}">${t}</option>`).join('')}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">سبب التحويل</label>
+                        <textarea class="form-control" id="transferReason" rows="3" placeholder="اذكر سبب تحويل الجهاز..."></textarea>
+                    </div>
+
+                    <div class="d-flex justify-between">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-user-friends"></i> تحويل
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('transferModal')">
+                            <i class="fas fa-times"></i> إلغاء
+                        </button>
+                    </div>
+                </form>
+            `;
+
+            document.getElementById('transferModalBody').innerHTML = html;
+            openModal('transferModal');
+        }
+
+        async function submitTransfer(event, deviceId) {
+            event.preventDefault();
+
+            const newTechnician = document.getElementById('newTechnician').value;
+            const reason = document.getElementById('transferReason').value;
+
+            const result = await callAppsScript('UPDATE_DEVICE', {
+                id: deviceId,
+                handed_to_another_technician: true,
+                other_technician_name: newTechnician,
+                status: 'in_progress',
+                notes: `تم التحويل إلى ${newTechnician}. ${reason ? 'السبب: ' + reason : ''}`
+            });
+
+            if (result.success) {
+                showToast('تم تحويل الجهاز بنجاح', 'success');
+                await logAction('transfer_device', `تم تحويل الجهاز إلى ${newTechnician}`, deviceId);
+                await addTimelineEntry(deviceId, 'تم تحويل الجهاز', `تم التحويل إلى ${newTechnician} - ${reason || 'بدون سبب'}`);
+                closeModal('transferModal');
+                await loadAllData();
+                showPage('devices');
+            } else {
+                showToast('حدث خطأ أثناء التحويل', 'error');
+            }
+        }
+
+        function showDeliverModal(deviceId) {
+            const device = allDevices.find(d => d.id === deviceId);
+            if (!device) return;
+
+            let html = `
+                <form id="deliverForm" onsubmit="submitDeliver(event, '${deviceId}')">
+                    <p><strong>الجهاز:</strong> ${device.device_name}</p>
+                    <p><strong>العميل:</strong> ${device.customer_name}</p>
+                    ${device.problem_solved ? `
+                        <p><strong>الحل المسجل:</strong> ${device.problem_solved}</p>
+                    ` : ''}
+
+                    <div class="form-group">
+                        <label class="form-label">سعر الصيانة *</label>
+                        <input type="number" class="form-control" id="deliverPrice" min="0" step="0.01" required 
+                               value="${device.price || ''}" placeholder="أدخل السعر">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">تم التسليم بواسطة *</label>
+                        <select class="form-control" id="deliveredBy" required>
+                            <option value="">اختر المستلم</option>
+                            ${CONFIG.TECHNICIANS.map(t => `<option value="${t}">${t}</option>`).join('')}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">ملاحظات التسليم</label>
+                        <textarea class="form-control" id="deliverNotes" rows="3" placeholder="أي ملاحظات عند التسليم..."></textarea>
+                    </div>
+
+                    <div class="d-flex justify-between">
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-check-circle"></i> تأكيد التسليم
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('deliverModal')">
+                            <i class="fas fa-times"></i> إلغاء
+                        </button>
+                    </div>
+                </form>
+            `;
+
+            document.getElementById('deliverModalBody').innerHTML = html;
+            openModal('deliverModal');
+        }
+
+        async function submitDeliver(event, deviceId) {
+            event.preventDefault();
+
+            const updateData = {
+                id: deviceId,
+                price: document.getElementById('deliverPrice').value,
+                delivered_by: document.getElementById('deliveredBy').value,
+                delivered_to_customer: true,
+                status: 'delivered',
+                notes: document.getElementById('deliverNotes').value
+            };
+
+            const result = await callAppsScript('UPDATE_DEVICE', updateData);
+
+            if (result.success) {
+                showToast('تم تسليم الجهاز بنجاح', 'success');
+                await logAction('deliver_device', `تم تسليم الجهاز`, deviceId);
+                await addTimelineEntry(deviceId, 'تم تسليم الجهاز', `تم التسليم بواسطة ${updateData.delivered_by}`);
+                closeModal('deliverModal');
+                await loadAllData();
+                showPage('devices');
+            } else {
+                showToast('حدث خطأ أثناء التسليم', 'error');
+            }
+        }
+
+        function showSolutionModal(deviceId) {
+            const device = allDevices.find(d => d.id === deviceId);
+            if (!device) return;
+
+            let html = `
+                <form id="solutionForm" onsubmit="submitSolution(event, '${deviceId}')">
+                    <p><strong>الجهاز:</strong> ${device.device_name}</p>
+                    <p><strong>العميل:</strong> ${device.customer_name}</p>
+                    <p><strong>المشكلة:</strong> ${device.problem}</p>
+
+                    <div class="form-group">
+                        <label class="form-label">الحل *</label>
+                        <textarea class="form-control" id="solution" rows="4" required 
+                                  placeholder="اشرح الحل بالتفصيل...">${device.problem_solved || ''}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">السعر (اختياري)</label>
+                        <input type="number" class="form-control" id="solutionPrice" min="0" step="0.01" 
+                               value="${device.price || ''}" placeholder="أدخل السعر إن وجد">
+                    </div>
+
+                    <div class="d-flex justify-between">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> تسجيل الحل
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('solutionModal')">
+                            <i class="fas fa-times"></i> إلغاء
+                        </button>
+                    </div>
+                </form>
+            `;
+
+            document.getElementById('solutionModalBody').innerHTML = html;
+            openModal('solutionModal');
+        }
+
+        async function submitSolution(event, deviceId) {
+            event.preventDefault();
+
+            const updateData = {
+                id: deviceId,
+                problem_solved: document.getElementById('solution').value,
+                price: document.getElementById('solutionPrice').value || null,
+                status: 'in_progress'
+            };
+
+            const result = await callAppsScript('UPDATE_DEVICE', updateData);
+
+            if (result.success) {
+                showToast('تم تسجيل الحل بنجاح', 'success');
+                await logAction('add_solution', `تم تسجيل حل للمشكلة`, deviceId);
+                await addTimelineEntry(deviceId, 'تم تسجيل حل', updateData.problem_solved);
+                closeModal('solutionModal');
+                await loadAllData();
+                showPage('devices');
+            } else {
+                showToast('حدث خطأ أثناء التسجيل', 'error');
+            }
+        }
+
+        function showTechnicianDetails(techId) {
+            const tech = techniciansList.find(t => t.id === techId);
+            if (!tech) return;
+
+            const techDevices = allDevices.filter(d => d.opened_by === tech.name || d.other_technician_name === tech.name);
+
+            let html = `
+                <div class="technician-details">
+                    <h3>${tech.name}</h3>
+                    
+                    <div class="dashboard-grid" style="margin-top: 1rem;">
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <span class="stat-title">إجمالي الأجهزة</span>
+                            </div>
+                            <div class="stat-value">${tech.total}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <span class="stat-title">قيد العمل</span>
+                            </div>
+                            <div class="stat-value">${tech.inProgress}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <span class="stat-title">منتهية</span>
+                            </div>
+                            <div class="stat-value">${tech.finished}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <span class="stat-title">الأرباح</span>
+                            </div>
+                            <div class="stat-value">${tech.profit}جنيه</div>
+                        </div>
+                    </div>
+
+                    <h4 class="mt-4">الأجهزة الحالية</h4>
+                    <div class="devices-grid" style="grid-template-columns: 1fr;">
+                        ${techDevices.filter(d => d.status !== 'delivered').map(device => `
+                            <div class="device-card" onclick="showDeviceDetails('${device.id}')">
+                                <span class="badge badge-${getStatusBadgeClass(device.status)}">${getStatusText(device.status)}</span>
+                                <h4>${device.customer_name}</h4>
+                                <p>${device.device_name} - ${device.repair_number || device.device_code}</p>
+                                <p class="text-small">${device.problem}</p>
+                            </div>
+                        `).join('')}
+                        ${techDevices.filter(d => d.status !== 'delivered').length === 0 ? 
+                            '<p class="text-small">لا توجد أجهزة حالية</p>' : ''}
+                    </div>
+                </div>
+            `;
+
+            // ADDED FEATURE: Create technician details modal if not exists
+            if (!document.getElementById('technicianDetailsModal')) {
+                const modal = document.createElement('div');
+                modal.className = 'modal';
+                modal.id = 'technicianDetailsModal';
+                modal.innerHTML = `
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3 class="modal-title">تفاصيل الفني</h3>
+                            <button class="modal-close" onclick="closeModal('technicianDetailsModal')"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="modal-body" id="technicianDetailsModalBody"></div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" onclick="closeModal('technicianDetailsModal')">إغلاق</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+
+            document.getElementById('technicianDetailsModalBody').innerHTML = html;
+            openModal('technicianDetailsModal');
+        }
+
+        // ============================================
+        // AI ASSISTANT (GEMINI API) - IMPROVED
+        // ============================================
+        function toggleChatbot() {
+            document.getElementById('chatbotContainer').classList.toggle('active');
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatbotInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            // إضافة رسالة المستخدم
+            addMessage(message, 'user');
+            input.value = '';
+
+            // إظهار مؤشر الكتابة
+            showTypingIndicator();
+
+            try {
+                const response = await getGeminiResponse(message);
+                removeTypingIndicator();
+                addMessage(response, 'bot');
+            } catch (error) {
+                console.error('Gemini API Error:', error);
+                removeTypingIndicator();
+                addMessage('عذراً، حدث خطأ في الاتصال بالمساعد الذكي. الرجاء المحاولة مرة أخرى.', 'bot');
+            }
+        }
+
+        async function getGeminiResponse(query) {
+            // تحضير البيانات للإرسال إلى Gemini
+            const stats = calculateStats();
+            
+            // ADDED FEATURE: Enhanced context for AI
+            const topProblems = getTopProblems(10);
+            const devicesByTechnician = techniciansList.map(t => ({
+                name: t.name,
+                count: t.inProgress,
+                finished: t.finished,
+                profit: t.profit
+            }));
+
+            const context = {
+                devices: allDevices.slice(0, 50), // إرسال آخر 50 جهاز فقط لتجنب تجاوز الحد
+                technicians: techniciansList,
+                stats: stats,
+                summary: {
+                    total_devices: allDevices.length,
+                    in_progress: allDevices.filter(d => d.status === 'in_progress' || d.status === 'received').length,
+                    delivered: allDevices.filter(d => d.status === 'delivered').length,
+                    total_profit: stats.totalProfit,
+                    top_problems: topProblems,
+                    devices_by_technician: devicesByTechnician
+                }
+            };
+
+            const prompt = `
+أنت مساعد ذكي متخصص في صيانة الأجهزة الإلكترونية (هواتف، تابلت، لابتوب). لديك البيانات التالية عن مركز الصيانة:
+
+${JSON.stringify(context, null, 2)}
+
+السؤال من المستخدم: "${query}"
+
+مهامك:
+1. الإجابة بدقة ووضوح باللغة العربية الفصحى.
+2. استخدم الأرقام والإحصائيات من البيانات المقدمة.
+3. إذا كان السؤال يتعلق بتشخيص مشكلة فنية، قم بتحليل وصف المشكلة واقتراح:
+   - الأسباب المحتملة للعطل
+   - القطع المحتمل تغييرها
+   - خطوات الإصلاح المقترحة
+4. إذا كان السؤال إدارياً (إحصائيات، تقارير)، قدم تحليلاً مفيداً.
+5. إذا لم تكن الإجابة موجودة في البيانات، قل أنك لا تستطيع الإجابة على هذا السؤال.
+
+يرجى تقديم إجابة مفيدة وشاملة.
+`;
+
+            try {
+                const response = await fetch(`${CONFIG.GEMINI_API_URL}?key=${CONFIG.GEMINI_API_KEY}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{
+                                text: prompt
+                            }]
+                        }]
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+                    return data.candidates[0].content.parts[0].text;
+                } else {
+                    return 'عذراً، لم أتمكن من فهم السؤال. حاول صياغته بطريقة مختلفة.';
+                }
+            } catch (error) {
+                console.error('Error calling Gemini API:', error);
+                throw error;
+            }
+        }
+
+        function addMessage(text, sender) {
+            const messagesContainer = document.getElementById('chatbotMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = text;
+            
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = 'الآن';
+            
+            messageDiv.appendChild(contentDiv);
+            messageDiv.appendChild(timeDiv);
+            messagesContainer.appendChild(messageDiv);
+            
+            // التمرير للأسفل
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const messagesContainer = document.getElementById('chatbotMessages');
+            const indicator = document.createElement('div');
+            indicator.className = 'message bot typing-indicator-container';
+            indicator.id = 'typingIndicator';
+            
+            indicator.innerHTML = `
+                <div class="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(indicator);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+        function getStatusText(status) {
+            const statusMap = {
+                'received': 'مستلم',
+                'in_progress': 'قيد الصيانة',
+                'delivered': 'تم التسليم',
+                'waiting_parts': 'بإنتظار قطع',
+                'beyond_repair': 'لا يصلح'
+            };
+            return statusMap[status] || status;
+        }
+
+        function getStatusBadgeClass(status) {
+            const classMap = {
+                'received': 'info',
+                'in_progress': 'warning',
+                'delivered': 'success',
+                'waiting_parts': 'primary',
+                'beyond_repair': 'danger'
+            };
+            return classMap[status] || 'secondary';
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('mainContent').classList.toggle('expanded');
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            
+            const icon = document.querySelector('#themeToggle i');
+            if (icon) {
+                icon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+            
+            localStorage.setItem('theme', newTheme);
+        }
+
+        function checkTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+                const icon = document.querySelector('#themeToggle i');
+                if (icon) {
+                    icon.className = savedTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+                }
+            }
+        }
+
+        // ADDED FEATURE: Toast notifications
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icon = document.createElement('i');
+            icon.className = type === 'success' ? 'fas fa-check-circle' : 
+                            type === 'error' ? 'fas fa-exclamation-circle' :
+                            type === 'warning' ? 'fas fa-exclamation-triangle' : 'fas fa-info-circle';
+            
+            const text = document.createElement('span');
+            text.textContent = message;
+            
+            toast.appendChild(icon);
+            toast.appendChild(text);
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'toastSlideIn 0.3s reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        async function refreshData() {
+            if (refreshDebounceTimer) {
+                clearTimeout(refreshDebounceTimer);
+            }
+            
+            refreshDebounceTimer = setTimeout(async () => {
+                await loadAllData();
+                if (currentPage === 'devices') renderDevicesPage();
+                showToast('تم تحديث البيانات', 'success');
+            }, 300);
+        }
+
+        function renderUnderConstruction() {
+            document.getElementById('pageContainer').innerHTML = `
+                <div class="section-card" style="text-align: center; padding: 3rem;">
+                    <i class="fas fa-tools" style="font-size: 4rem; color: var(--text-muted);"></i>
+                    <h3 class="mt-4">الصفحة قيد الإنشاء</h3>
+                    <p class="text-small mt-2">سيتم إضافة هذه الصفحة قريباً</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
